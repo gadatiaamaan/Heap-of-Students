@@ -1,0 +1,7 @@
+*.o
+/students
+/test_students
+/test_sanitize
+/reports/
+*.dSYM/
+.DS_Store

@@ -1,48 +1,26 @@
-#ifndef DATE_H_EXISTS
-#define DATE_H_EXISTS
+#ifndef DATE_H
+#define DATE_H
 
-#include <iostream>
+#include <ostream>
 #include <string>
 
-using namespace std;
-
+// A calendar date. It can't hold one that doesn't exist, such as 2/30/2000.
 class Date {
-private:
-    string month; // Month string
-    string day; // Day string
-    string year; // Year string
-
 public:
-    // Constructor to initialize the Date object
-    Date();
+    Date(int month, int day, int year);         // Throws std::invalid_argument
+    static Date parse(const std::string& text);  // Reads month/day/year. Throws std::invalid_argument
 
-    // Destructor
-    ~Date();
+    int month() const { return month_; }
+    int day() const { return day_; }
+    int year() const { return year_; }
 
-    // Getter for month
-    string getmonth();
+private:
+    int month_;
+    int day_;
+    int year_;
+};
 
-    // Getter for day
-    string getday();
-
-    // Getter for year
-    string getyear();
-
-    // Setter for month
-    void setmonth(string);
-
-    // Setter for day
-    void setday(string);
-
-    // Setter for year
-    void setyear(string);
-
-    // Overloaded << operator to output Date object
-    friend ostream& operator << (ostream& out, const Date& d);
-
-    // Function to print the date
-    void printDate();
-
-}; // end class
+bool operator<(const Date& left, const Date& right);
+std::ostream& operator<<(std::ostream& out, const Date& date);
 
 #endif

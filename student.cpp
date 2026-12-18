@@ -1,187 +1,107 @@
 #include "student.h"
-#include "address.h"
-#include "date.h"
-#include <string>
-#include <sstream>
-#include <iostream>
 
-using namespace std;
+#include <cstddef>
+#include <stdexcept>
 
-// Default constructor
-Student::Student() {
-    // Initialize member variables with default values
-    fname = "";
-    lname = "";
-    bday = new Date();
-    gday = new Date();
-    fullAddress = new Address();
-    gpa = "0";
-    hours = "0";
+namespace {
+
+constexpr std::size_t kFieldCount = 11;
+
+// Runs one of the functions that read a field, and adds its name to any error
+template <typename Parse>
+auto readField(const std::string& name, const std::string& text, Parse parse) {
+    try {
+        return parse(text);
+    } catch (const std::invalid_argument& error) {
+        throw std::invalid_argument(name + " \"" + text + "\" is " + error.what());
+    }
 }
 
-// Destructor
-Student::~Student() {
-    // Deallocate dynamically allocated memory to prevent memory leaks
-    delete fullAddress;
-    delete bday;
-    delete gday;
+std::string parseRequired(const std::string& text) {
+    if (text.empty()) {
+        throw std::invalid_argument("missing");
+    }
+    return text;
 }
 
-// Constructor with parameters
-Student::Student(string current) {
-    stringstream ss(current);
-    // Allocate memory for dynamic members
-    fullAddress = new Address();
-    bday = new Date();
-    gday = new Date();
-    string templine1, templine2, tempcity, tempstate, tempzip, tempbday, tempbmonth, tempbyear, tempgday, tempgmonth, tempgyear, tempgpa, temphours;
-
-    // Parsing the input string to initialize student data
-    getline(ss, lname, ',');
-    getline(ss, fname, ',');
-    getline(ss, templine1, ',');
-    getline(ss, templine2, ',');
-    getline(ss, tempcity, ',');
-    getline(ss, tempstate, ',');
-    getline(ss, tempzip, ',');
-    getline(ss, tempbday, '/');
-    getline(ss, tempbmonth, '/');
-    getline(ss, tempbyear, ',');
-    getline(ss, tempgday, '/');
-    getline(ss, tempgmonth, '/');
-    getline(ss, tempgyear, ',');
-    getline(ss, tempgpa, ',');
-    getline(ss, temphours);
-
-    // Setting student data
-    fullAddress->setline1(templine1);
-    fullAddress->setline2(templine2);
-    fullAddress->setcity(tempcity);
-    fullAddress->setstate(tempstate);
-    fullAddress->setzip(tempzip);
-    gday->setday(tempgday);
-    gday->setmonth(tempgmonth);
-    gday->setyear(tempgyear);
-    bday->setday(tempbday);
-    bday->setmonth(tempbmonth);
-    bday->setyear(tempbyear);
-    setgpa(tempgpa);
-    sethours(temphours);
-}
-
-// Setter and getter functions for student properties
-void Student::setfname(string value) {
-    fname = value;
-}
-
-string Student::getfname() {
-    return fname;
-}
-
-void Student::setlname(string value) {
-    lname = value;
-}
-
-string Student::getlname() {
-    return lname;
-}
-
-Address Student::getfullAddress() {
-    return *fullAddress;
-}
-
-void Student::setfullAddress(Address *value) {
-    fullAddress = value;
-}
-
-Date Student::getbday() {
-    return *bday;
-}
-
-void Student::setbday(Date *value) {
-    bday = value;
-}
-
-Date Student::getgday() {
-    return *gday;
-}
-
-void Student::setgday(Date *value) {
-    gday = value;
-}
-
-string Student::getgpa() {
+double parseGpa(const std::string& text) {
+    const std::string message = "not a number from 0 to 4";
+    const bool hasDigit = text.find_first_of("0123456789") != std::string::npos;
+    const bool hasOther = text.find_first_not_of("0123456789.") != std::string::npos;
+    if (!hasDigit || hasOther || text.size() > 10 || text.find('.') != text.rfind('.')) {
+        throw std::invalid_argument(message);
+    }
+    const double gpa = std::stod(text);
+    if (gpa > 4) {
+        throw std::invalid_argument(message);
+    }
     return gpa;
 }
 
-void Student::setgpa(string value) {
-    gpa = value;
+int parseCreditHours(const std::string& text) {
+    if (text.empty() || text.size() > 3 || text.find_first_not_of("0123456789") != std::string::npos) {
+        throw std::invalid_argument("not a whole number from 0 to 999");
+    }
+    return std::stoi(text);
 }
 
-string Student::gethours() {
-    return hours;
+}  // namespace
+
+std::vector<std::string> splitFields(const std::string& line) {
+    std::vector<std::string> fields(1);
+    bool isQuoted = false;
+    for (std::size_t i = 0; i < line.size(); ++i) {
+        if (line[i] == '"' && isQuoted && i + 1 < line.size() && line[i + 1] == '"') {
+            fields.back() += '"';  // Two quotes in a row stand for one
+            ++i;
+        } else if (line[i] == '"') {
+            isQuoted = !isQuoted;
+        } else if (line[i] == ',' && !isQuoted) {
+            fields.emplace_back();
+        } else {
+            fields.back() += line[i];
+        }
+    }
+    return fields;
 }
 
-void Student::sethours(string value) {
-    hours = value;
+Student Student::parse(const std::string& line) {
+    const std::vector<std::string> fields = splitFields(line);
+    if (fields.size() != kFieldCount) {
+        throw std::invalid_argument("expected " + std::to_string(kFieldCount) + " fields, but found " +
+                                    std::to_string(fields.size()));
+    }
+    Student student{
+        readField("last name", fields[0], parseRequired),
+        readField("first name", fields[1], parseRequired),
+        Address{readField("address", fields[2], parseRequired), fields[3], readField("city", fields[4], parseRequired),
+                readField("state", fields[5], parseRequired), readField("ZIP code", fields[6], parseZip)},
+        readField("birthday", fields[7], Date::parse),
+        readField("graduation date", fields[8], Date::parse),
+        readField("GPA", fields[9], parseGpa),
+        readField("credit hours", fields[10], parseCreditHours),
+    };
+    if (!(student.birthday < student.graduation)) {
+        throw std::invalid_argument("the graduation date isn't after the birthday");
+    }
+    return student;
 }
 
-// Overloaded stream insertion operator to output student data
-ostream& operator<<(ostream& out, const Student& s) {
-    out << s.lname << ", " << s.fname << " " << *s.fullAddress << " " << *s.bday << " " << *s.gday << " " << s.gpa << " " << s.hours;
-    return out;
-}
-
-// Setter function for student properties from string input
-void Student::setter(string current) {
-    stringstream ss(current);
-    string templine1, templine2, tempcity, tempstate, tempzip, tempbday, tempbmonth, tempbyear, tempgday, tempgmonth, tempgyear, tempgpa, temphours;
-
-    // Parsing the input string to initialize student data
-    getline(ss, lname, ',');
-    getline(ss, fname, ',');
-    getline(ss, templine1, ',');
-    getline(ss, templine2, ',');
-    getline(ss, tempcity, ',');
-    getline(ss, tempstate, ',');
-    getline(ss, tempzip, ',');
-    getline(ss, tempbday, '/');
-    getline(ss, tempbmonth, '/');
-    getline(ss, tempbyear, ',');
-    getline(ss, tempgday, '/');
-    getline(ss, tempgmonth, '/');
-    getline(ss, tempgyear, ',');
-    getline(ss, tempgpa, ',');
-    getline(ss, temphours);
-
-    // Setting student data
-    fullAddress->setline1(templine1);
-    fullAddress->setline2(templine2);
-    fullAddress->setcity(tempcity);
-    fullAddress->setstate(tempstate);
-    fullAddress->setzip(tempzip);
-    gday->setday(tempgday);
-    gday->setmonth(tempgmonth);
-    gday->setyear(tempgyear);
-    bday->setday(tempbday);
-    bday->setmonth(tempbmonth);
-    bday->setyear(tempbyear);
-    setgpa(tempgpa);
-    sethours(temphours);
-}
-
-// Print full student information
-void Student::printfull() {
-    printshort(); // Print only names
-    cout << " ";
-    fullAddress->printAddress(); // Print full address
-    bday->printDate(); // Print birthday
-    cout << " ";
-    gday->printDate(); // Print graduation date
-    cout << gpa << ", " << hours; // Print GPA and hours
-}
-
-// Print only student names
-void Student::printshort() {
-    cout << fname << " " << lname;
+StudentFile readStudents(std::istream& in) {
+    StudentFile file;
+    std::string line;
+    for (std::size_t number = 1; std::getline(in, line); ++number) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();  // Files from Windows end each line with \r\n
+        }
+        if (line.empty()) {
+            continue;
+        }
+        try {
+            file.students.push_back(Student::parse(line));
+        } catch (const std::invalid_argument& error) {
+            file.problems.push_back("Line " + std::to_string(number) + ": " + error.what());
+        }
+    }
+    return file;
 }

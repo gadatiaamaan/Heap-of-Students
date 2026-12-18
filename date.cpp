@@ -1,58 +1,45 @@
 #include "date.h"
-#include <string>
-#include <iostream>
 
-using namespace std;
+#include <sstream>
+#include <stdexcept>
+#include <tuple>
 
-// Constructor to initialize the Date object
-Date::Date() { 
-	// Initialize month, day, and year to empty strings
-	month = "";
-	day = "";
-	year = "";
+namespace {
+
+int daysIn(int month, int year) {
+    if (month == 2) {
+        const bool isLeapYear = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+        return isLeapYear ? 29 : 28;
+    }
+    return month == 4 || month == 6 || month == 9 || month == 11 ? 30 : 31;
 }
 
-// Destructor
-Date::~Date() {}
+}  // namespace
 
-// Getter for month
-string Date::getmonth() {
-	return month;
+Date::Date(int month, int day, int year) : month_(month), day_(day), year_(year) {
+    if (year < 1900 || year > 2200 || month < 1 || month > 12 || day < 1 || day > daysIn(month, year)) {
+        throw std::invalid_argument("not a real date");
+    }
 }
 
-// Setter for month
-void Date::setmonth(string number) {
-	month = number;
+Date Date::parse(const std::string& text) {
+    std::istringstream in(text);
+    int month = 0;
+    int day = 0;
+    int year = 0;
+    char first = ' ';
+    char second = ' ';
+    if (!(in >> month >> first >> day >> second >> year) || first != '/' || second != '/' || !in.eof()) {
+        throw std::invalid_argument("not a date like 5/14/2012");
+    }
+    return Date(month, day, year);
 }
 
-// Getter for day
-string Date::getday() {
-	return day;
+bool operator<(const Date& left, const Date& right) {
+    return std::make_tuple(left.year(), left.month(), left.day()) <
+           std::make_tuple(right.year(), right.month(), right.day());
 }
 
-// Setter for day
-void Date::setday(string number) {
-	day = number;
-}
-
-// Getter for year
-string Date::getyear() {
-	return year;
-}
-
-// Setter for year
-void Date::setyear(string number) {
-	year = number;
-}
-
-// Overloaded << operator to output Date object
-ostream& operator << (ostream& out, const Date& d) {
-	// Output the date in the format: month/day/year
-	out << d.month << "/" << d.day << "/" << d.year;
-	return out;
-}
-
-// Function to print the date
-void Date::printDate() {
-	cout << month << "/" << day << "/" << year;
+std::ostream& operator<<(std::ostream& out, const Date& date) {
+    return out << date.month() << "/" << date.day() << "/" << date.year();
 }

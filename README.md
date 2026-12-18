@@ -1,50 +1,88 @@
-# Student Record System
+# Heap of Students
 
-## Overview
+[![CI](https://github.com/gadatiaamaan/Heap-of-Students/actions/workflows/ci.yml/badge.svg)](https://github.com/gadatiaamaan/Heap-of-Students/actions/workflows/ci.yml)
 
-The Student Record System is a program designed to manage student data for a university. It includes classes to represent students, addresses, and dates, allowing the system to store and manipulate various student information. The program reads student data from a text file, processes it, and generates reports containing detailed and summary information about the students.
+Reads a file of student records, checks every field, and writes four reports. Written in C++17 with no dependencies.
 
-## Technologies, Algorithms, and Concepts Used
+**The short version:** the [Overview](docs/OVERVIEW.md) covers what it does and how it's built, in two minutes.
 
-### Memory Management
-- Extensively utilizes the standard C++ heap structure for memory allocation and deallocation.
-- Ensures responsible deallocation of dynamically allocated memory to prevent memory leaks.
-- Demonstrates the use of `new` and `delete` keywords to allocate and deallocate memory.
+```
+$ ./students
+Students: 50
+Average GPA: 3.085
 
-### File Handling
-- Reads student data from a text file (`students.dat`) using file input stream (`ifstream`).
-- Writes reports to separate text files (`fullReport.txt`, `shortReport.txt`, `alphaReport.txt`) using file output streams (`ofstream`).
-- Utilizes string manipulation techniques to parse and process data from the input file.
+Graduating
+  5/14/2012: 17
+  5/14/2014: 17
+  12/14/2015: 16
 
-### Sorting Algorithms
-- Implements a simple sorting algorithm to alphabetically sort student names for the alphabetical report.
-- Utilizes the bubble sort algorithm for sorting the array of student names.
+Highest GPAs
+  3.995  Carter, Lisa
+  3.995  Kist, Barbara
+  3.995  Miser, Michael
+  ...
 
-### Object-Oriented Programming
-- Demonstrates object-oriented principles by defining classes (`Student`, `Address`, `Date`) to encapsulate related data and behavior.
-- Utilizes constructors, destructors, setters, and getters for data encapsulation and abstraction.
+Saved 4 reports in reports
+```
 
-### Makefile
-- Utilizes a Makefile to automate the compilation process and manage dependencies.
-- Includes targets for compiling source files, cleaning up compiled files, running the program, and checking for memory leaks using Valgrind.
+## Run it
 
-### Testing and Debugging
-- Tests for memory leaks using Valgrind to ensure proper memory management.
-- Implements error handling mechanisms to handle file input/output errors and other potential issues.
+You need `make` and a C++17 compiler.
 
-### C++98 Standard
-- Adheres to the C++98 standard for the base assignment, focusing on core features of the language without relying on advanced features introduced in later standards.
+```sh
+make run        # create the reports from the sample file
+make test       # run the tests
+make sanitize   # run the tests with memory and undefined behavior checks
+make leakcheck  # run the tests under Valgrind (Linux)
+```
 
-### Git Version Control
-- Utilizes Git for version control, enabling collaboration, tracking changes, and managing project history.
-- Commits changes incrementally, providing a clear record of modifications and facilitating collaboration with team members.
+To use your own file, and choose where the reports go:
 
-### Documentation
-- Provides comprehensive documentation in the form of comments within source code files (`student.cpp`, `address.cpp`, `date.cpp`, `main.cpp`) and a README.md file.
-- Describes the purpose, functionality, and usage instructions for the program to aid understanding and usage by other developers.
+```sh
+./students my-students.csv my-reports
+```
 
-## Usage
-- Clone the repository to your local machine.
-- Compile the program using the provided Makefile.
-- Run the compiled executable (`Heapofstudents`).
-- View the generated reports (`fullReport.txt`, `shortReport.txt`, `alphaReport.txt`) for student information.
+## Reports
+
+| File | Contents |
+| --- | --- |
+| `fullReport.txt` | Every detail of every student |
+| `shortReport.txt` | Names, in the order of the file |
+| `alphaReport.txt` | Names, sorted by last name |
+| `summary.txt` | Average GPA, graduation dates, and the 10 highest GPAs |
+
+## The students file
+
+Each line is one student, with 11 fields separated by commas:
+
+```
+last name, first name, address, address line 2, city, state, ZIP code, birthday, graduation date, GPA, credit hours
+```
+
+- Only the second address line can be empty.
+- Dates are written as month/day/year.
+- A field that contains a comma goes inside double quotes: `"1 Main St, Suite 4"`.
+
+A line with a problem is skipped, and the program says why:
+
+```
+Skipped. Line 3: birthday "2/30/1990" is not a real date
+```
+
+## Where the heap comes in
+
+- **The heap in memory:** this began as an exercise in managing memory by hand. The students are still stored on the heap, but `std::vector` now frees them, so there's no `new` or `delete` to get wrong.
+- **The heap data structure:** the highest GPAs are found with a small heap that never holds more than 11 students. It doesn't need to sort the whole list.
+
+## Files
+
+| File | Contents |
+| --- | --- |
+| `student.h`, `student.cpp` | A student, and reading the file |
+| `address.h`, `address.cpp` | An address, and checking ZIP codes |
+| `date.h`, `date.cpp` | A date that has to be real |
+| `reports.h`, `reports.cpp` | The four reports |
+| `main.cpp` | The program |
+| `students.dat` | 50 sample students |
+| `tests/test_students.cpp` | The tests |
+| `algorithm.txt`, `A Heap of students UML.png` | The design |

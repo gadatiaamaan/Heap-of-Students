@@ -1,62 +1,21 @@
-#ifndef ADDRESS_H_EXISTS
-#define ADDRESS_H_EXISTS
+#ifndef ADDRESS_H
+#define ADDRESS_H
 
+#include <ostream>
 #include <string>
-#include <iostream>
 
-using namespace std;
+struct Address {
+    std::string line1;
+    std::string line2;  // Often empty
+    std::string city;
+    std::string state;
+    std::string zip;
+};
 
-class Address {
-private:
-    string line1; // Address line 1
-    string line2; // Address line 2
-    string city; // City
-    string state; // State
-    string zip; // Zip code
+// Returns a ZIP code with all 5 digits. Spreadsheets drop the zeros at the
+// start, so 7508 becomes 07508. Throws std::invalid_argument.
+std::string parseZip(const std::string& text);
 
-public:
-    // Constructor to initialize the Address object
-    Address();
-
-    // Destructor
-    ~Address();
-
-    // Getter for line1
-    string getline1();
-
-    // Getter for line2
-    string getline2();
-
-    // Getter for city
-    string getcity();
-
-    // Getter for state
-    string getstate();
-
-    // Getter for zip
-    string getzip();
-
-    // Setter for line1
-    void setline1(string);
-
-    // Setter for line2
-    void setline2(string);
-
-    // Setter for city
-    void setcity(string);
-
-    // Setter for state
-    void setstate(string);
-
-    // Setter for zip
-    void setzip(string);
-
-    // Overloaded << operator to output Address object
-    friend ostream& operator << (ostream& out, const Address& a);
-
-    // Function to print the address
-    void printAddress();
-
-}; // close address
+std::ostream& operator<<(std::ostream& out, const Address& address);
 
 #endif

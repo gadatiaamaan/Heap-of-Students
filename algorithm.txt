@@ -1,39 +1,74 @@
 # General Program
-The overall purpose of this program is to take the students.dat file which as the information of 50 students and output the information of these students into separate files. The fullReport.txt will have all the information about the students, the shortReport.txt will have just the first and last names of the students, and the alphaReport.txt will have just the first and last names in alphabetical order.
-The more indept process that will be used here is the heap. All classes will be stored on the heap and then also deconstruct these to prevent memory leaks.
+This program reads a file of student records, checks every field, and writes four reports. Lines with a problem are skipped, with a message that says what is wrong.
 
-# Date Class
-This class' goal is to store the dates of the date of brith and the graduation date of the student on the heap and then delete them to prevent memory leaks.
+# Date
+Holds a month, day, and year. It can only hold a date that exists.
 ## Input
-There will be no direct input but it will take the string dates from the students.dat file
+Text such as 5/14/2012, with the month first.
 ## Output
-The output of this will output the dates for the date of birth and the graduation date for the students to the fullReport. This will not be needed in the other reports.
+The date, written the same way.
 ## Steps
-This class will need a constructor and a destructor. The initial constructor will input null values as place holders into the Day, Month, and Year variables. Each of the Day, Month, and Year variables will also have getters and setters to get their values.
+1. Read a number, a slash, a number, a slash, and a number. Reject the text if anything is missing or left over.
+2. Reject years outside 1900 to 2200 and months outside 1 to 12.
+3. Work out how many days the month has. February has 29 in a leap year, which is a year that can be divided by 4, but not by 100 unless it can also be divided by 400.
+4. Reject the date if the day is outside that range.
 
-# Address Class
-This class' goal is to store the address' of the students on the heap and then delete them to prevent memory leaks.
+# Address
+Holds two address lines, a city, a state, and a ZIP code.
 ## Input
-There will be no direct input but it will take the string address information from the students.dat file
+The five address fields from a line of the file.
 ## Output
-The output of this will output the address of all of the students to the fullReport. This will not be needed in the other reports.
+The address on one line, leaving out the second address line if it is empty.
 ## Steps
-This class will need a constructor and a destructor. The initial constructor will input null values as place holders into the address1, address2, city, state, and zip variables. Each of the address1, address2, city, state, and zip variables will also have getters and setters to get their values.
+1. Reject a ZIP code that isn't 3 to 5 digits.
+2. Add zeros to the start until it has 5 digits.
 
-# Student Class
-This class' goal is to store all of the students informations of the heap and delete them to prevent memory leaks. This will take infromation from the date and address classes to get all of the information for the students.
+# Student
+Holds a name, address, birthday, graduation date, GPA, and number of credit hours.
 ## Input
-There will be no direct input but it will take the string address information from the students.dat file
+One line of the file.
 ## Output
-The output of this will output the all information of all of the students to the fullReport, shortReport, and alphaReport. 
+A student, or an error that names the field with the problem.
 ## Steps
-This class will need a constructor and a destructor. The initial constructor will input null values as place holders for the first name, last name, gpa, and credit hours. This will also use pointers to get information about the address and dates. There will be getters and setters for all variables and pointers will be used to get some of these varialbes. New variables will be created to make the address, birthdays, and graduation days their own values.
+1. Split the line at its commas, except for those inside double quotes.
+2. Reject the line unless it has 11 fields.
+3. Check and convert each field. The GPA must be from 0 to 4, and the credit hours from 0 to 999.
+4. Reject the line if the graduation date isn't after the birthday.
+
+# Reading the File
+## Input
+The whole students file.
+## Output
+A list of students, and a list of problems.
+## Steps
+1. Read a line. Skip it if it is empty.
+2. Turn it into a student and add it to the list.
+3. If that fails, add the line number and the error to the problems instead.
+4. Repeat until the end of the file.
+
+# Reports
+## Input
+The list of students.
+## Output
+- Full report: every detail of every student.
+- Short report: names, in the order of the file.
+- Alphabetical report: names, sorted by last name and then first name.
+- Summary: the number of students, average GPA, graduation dates, and 10 highest GPAs.
+## Steps to find the highest GPAs
+1. Start with an empty heap that keeps the lowest GPA on top.
+2. Add a student to the heap.
+3. If it now holds more than 10, remove the one on top.
+4. Repeat for every student.
+5. Remove the students one at a time, which gives them from lowest to highest, and reverse the order.
 
 # Main Function
-The main function will be used to open the students.dat file and take the information and actaully create the actions of calling functions to store the inforamtion on the heap. This will create 3 file to output the different types of information.
 ## Input
-There will be no direct input but it will take the string address information from the students.dat file
+The name of the students file and the folder for the reports. Both are optional, and default to students.dat and reports.
 ## Output
-The output of this will output the all information of all of the students to the fullReport, shortReport, and alphaReport. 
+The four reports, and the summary on the screen.
 ## Steps
-This function will opne the students.dat file and also create the fullreport file the shortreport file and the alphareport file. The get function will be used to take in the streams from the dat text file and store it on the heap and then output it into the files. The stringstream will be used to retrive and outstream the information. For looks will be used to scroll through the dat file. the text files will be closed as the end and the main program will run. 
+1. Open the file, or stop with an error.
+2. Read the students and show any problems.
+3. Stop with an error if there are no students.
+4. Create the folder and write the reports. Stop with an error if any of them can't be saved.
+5. Show the summary.

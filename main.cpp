@@ -1,74 +1,66 @@
+#include "reports.h"
 #include "student.h"
+
+#include <filesystem>
 #include <fstream>
-#include <sstream>
+#include <iostream>
 #include <string>
+#include <system_error>
+#include <vector>
 
-using namespace std;
+namespace {
 
-#define MAX 50
+using Report = void (*)(std::ostream&, const std::vector<Student>&);
 
-// Function to swap two strings
-void swap(string *x, string *y) {
-    string temp = *x;
-    *x = *y;
-    *y = temp;
+bool save(const std::filesystem::path& path, Report report, const std::vector<Student>& students) {
+    std::ofstream out(path);
+    report(out, students);
+    out.close();
+    if (!out) {
+        std::cerr << "Couldn't write " << path.string() << "\n";
+        return false;
+    }
+    return true;
 }
 
-// Function to sort an array of strings
-void sort(string values[]) {
-    for (int i = 0; i < MAX; i++) {
-        for (int j = 0; j < (MAX - i - 1); j++) {
-            if (values[j] > values[j + 1])
-                swap(&values[j], &values[j + 1]);
-        }
-    }
-}
+}  // namespace
 
-int main() {
-    ifstream inFile("students.dat"); // Open input file
-    ofstream fullReport("fullReport.txt"); // Open full report output file
-    ofstream shortReport("shortReport.txt"); // Open short report output file
-    ofstream alphaReport("alphaReport.txt"); // Open alphabetical report output file
-    
-    // Create a stringstream
-    stringstream ss;
-    
-    // Create an array of Student objects on the heap
-    Student *studentArray = new Student[MAX];
-    
-    // Read data from file into Student objects
-    string datline;
-    for (int x = 0; x < MAX; x++) {
-        getline(inFile, datline);
-        studentArray[x].setter(datline);
+// Usage: students [students file] [folder for the reports]
+int main(int argc, char* argv[]) {
+    const std::string input = argc > 1 ? argv[1] : "students.dat";
+    const std::filesystem::path folder = argc > 2 ? argv[2] : "reports";
+    if (argc > 3) {
+        std::cerr << "Usage: " << argv[0] << " [students file] [folder for the reports]\n";
+        return 1;
     }
 
-    // Generate full report
-    for (int f = 0; f < MAX; f++) {
-        fullReport << studentArray[f] << endl;
+    std::ifstream in(input);
+    if (!in) {
+        std::cerr << "Couldn't open " << input << "\n";
+        return 1;
+    }
+    const StudentFile file = readStudents(in);
+    for (const std::string& problem : file.problems) {
+        std::cerr << "Skipped. " << problem << "\n";
+    }
+    if (file.students.empty()) {
+        std::cerr << "There are no students in " << input << "\n";
+        return 1;
     }
 
-    // Generate short report
-    for (int s = 0; s < MAX; s++) {
-        shortReport << studentArray[s].getfname() + " " + studentArray[s].getlname() << endl;
+    std::error_code error;
+    std::filesystem::create_directories(folder, error);
+    if (error) {
+        std::cerr << "Couldn't create the folder " << folder.string() << "\n";
+        return 1;
     }
-
-    // Generate alphabetical report
-    string alphaSort[MAX];
-    for (int y = 0; y < MAX; y++) {
-        alphaSort[y] = studentArray[y].getfname() + " " + studentArray[y].getlname();
+    if (!save(folder / "fullReport.txt", writeFullReport, file.students) ||
+        !save(folder / "shortReport.txt", writeShortReport, file.students) ||
+        !save(folder / "alphaReport.txt", writeAlphaReport, file.students) ||
+        !save(folder / "summary.txt", writeSummary, file.students)) {
+        return 1;
     }
-    sort(alphaSort);
-    for (int a = 0; a < MAX; a++) {
-        alphaReport << alphaSort[a] << endl;
-    }
-
-    // Clean up
-    delete[] studentArray;
-    inFile.close();
-    fullReport.close();
-    shortReport.close();
-    alphaReport.close();
-  
+    writeSummary(std::cout, file.students);
+    std::cout << "\nSaved 4 reports in " << folder.string() << "\n";
     return 0;
 }
